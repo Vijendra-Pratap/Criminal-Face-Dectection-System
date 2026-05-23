@@ -1,0 +1,100 @@
+package criminal;
+
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+
+class SessionHistoryFrame extends JFrame {
+    
+    private JTextArea historyArea;
+
+    public SessionHistoryFrame(JFrame parent) {
+        setTitle("Session History");
+        setIconImage(IconUtils.createSystemIcon());
+        setSize(750, 400); 
+        setLocationRelativeTo(parent);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+
+        setLayout(new BorderLayout()); 
+        
+        historyArea = new JTextArea(); 
+        historyArea.setEditable(false);
+        historyArea.setFont(new Font("Monospaced", Font.PLAIN, 14));
+        
+        JScrollPane scrollPane = new JScrollPane(historyArea);
+        add(scrollPane, BorderLayout.CENTER); 
+
+        String currentRole = SessionManager.getCurrentRole();
+        if (currentRole != null && currentRole.equalsIgnoreCase("admin")) {
+            JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            buttonPanel.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+            JButton clearHistoryBtn = new JButton("Clear All History");
+          
+            if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+                clearHistoryBtn.setBackground(DarkTheme.ACCENT_RED);
+                clearHistoryBtn.setForeground(DarkTheme.TEXT_LIGHT);
+            } else {
+                clearHistoryBtn.setBackground(LightTheme.ACCENT_RED);
+                clearHistoryBtn.setForeground(LightTheme.TEXT_LIGHT);
+            }
+            clearHistoryBtn.addActionListener(e -> clearHistory());
+            
+            buttonPanel.add(clearHistoryBtn);
+            add(buttonPanel, BorderLayout.SOUTH); 
+        }
+      
+        
+        loadHistory(); 
+        
+        setVisible(true);
+    }
+
+    private void loadHistory() {
+        List<String> history = SessionLogger.getSessionHistory();
+        
+        if (history.isEmpty()) {
+            historyArea.setText("No session history found.");
+            return;
+        }
+        
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format("%-20s | %-25s | %-25s | %s\n", "User", "Login Time", "Logout Time", "Duration"));
+        sb.append("----------------------------------------------------------------------------------\n");
+  
+        for (int i = history.size() - 1; i >= 0; i--) {
+            String line = history.get(i);
+            String[] parts = line.split("\\|");
+            if (parts.length == 4) { 
+                sb.append(String.format("%-20s | %-25s | %-25s | %s\n", 
+                    parts[0].trim(), parts[1].trim(), parts[2].trim(), parts[3].trim()));
+            }
+        }
+        
+        historyArea.setText(sb.toString());
+        historyArea.setCaretPosition(0);
+    }
+    
+    
+    private void clearHistory() {
+        int confirm = JOptionPane.showConfirmDialog(
+            this,
+            "Are you sure you want to permanently delete all session history?\nThis action cannot be undone.",
+            "Confirm Clear History",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.ERROR_MESSAGE
+        );
+        
+        if (confirm == JOptionPane.YES_OPTION) {
+            SessionLogger.clearSessionHistory();
+            loadHistory(); 
+        }
+    }
+}

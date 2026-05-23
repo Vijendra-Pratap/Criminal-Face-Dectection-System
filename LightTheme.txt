@@ -1,0 +1,17 @@
+package criminal;
+
+import java.awt.Color;
+
+class LightTheme {
+    public static final Color BACKGROUND_MAIN = new Color(245, 245, 245);
+    public static final Color BACKGROUND_PANEL = new Color(255, 255, 255);
+    public static final Color TEXT_LIGHT = new Color(30, 30, 30); 
+    public static final Color TEXT_AREA_BG = new Color(255, 255, 255);
+    public static final Color TEXT_DARK = Color.BLACK; 
+
+    public static final Color ACCENT_TEAL = new Color(20, 180, 160);
+    public static final Color ACCENT_TEAL_DARK = new Color(10, 130, 120);
+    public static final Color ACCENT_RED = new Color(255, 69, 58);
+    public static final Color ACCENT_GREEN = new Color(48, 209, 88);
+    public static final Color ACCENT_GRAY = new Color(210, 210, 210); 
+}

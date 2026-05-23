@@ -1,0 +1,241 @@
+package criminal;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Desktop;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Image;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JProgressBar;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+
+
+
+class MatchResultDialog extends JDialog {
+
+    public MatchResultDialog(JFrame parent, BufferedImage matchedImage, 
+            String id, String name, String age, String crime, 
+            double similarity, String status, String homeLocation, 
+            String lastSeenLocation, String crimeHistory) {
+        
+        super(parent, "Match Found!", true); 
+        
+    
+        
+        setSize(650, 550); 
+        setLocationRelativeTo(parent);
+        setLayout(new BorderLayout(10, 10));
+
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            getContentPane().setBackground(DarkTheme.BACKGROUND_MAIN);
+        } else {
+            getContentPane().setBackground(LightTheme.BACKGROUND_MAIN);
+        }
+
+        Image scaled = matchedImage.getScaledInstance(150, 150, Image.SCALE_SMOOTH);
+        JLabel imgLabel = new JLabel(new ImageIcon(scaled));
+        imgLabel.setOpaque(true);
+        
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            imgLabel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createEmptyBorder(10, 10, 10, 10),
+                BorderFactory.createLineBorder(DarkTheme.ACCENT_GRAY)
+            ));
+            imgLabel.setBackground(DarkTheme.BACKGROUND_MAIN);
+        } else {
+            imgLabel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createEmptyBorder(10, 10, 10, 10),
+                BorderFactory.createLineBorder(LightTheme.ACCENT_GRAY)
+            ));
+            imgLabel.setBackground(LightTheme.BACKGROUND_MAIN);
+        }
+        add(imgLabel, BorderLayout.WEST);
+
+        JPanel detailsPanel = new JPanel();
+        detailsPanel.setLayout(new BoxLayout(detailsPanel, BoxLayout.Y_AXIS));
+        detailsPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        detailsPanel.setOpaque(false); 
+        
+        JLabel titleLabel = new JLabel("Match Found!");
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 22)); 
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            titleLabel.setForeground(DarkTheme.ACCENT_GREEN);
+        } else {
+            titleLabel.setForeground(LightTheme.ACCENT_GREEN); 
+        }
+        detailsPanel.add(titleLabel);
+        
+        detailsPanel.add(Box.createRigidArea(new Dimension(0, 20))); 
+
+        Font labelFont = new Font("Arial", Font.BOLD, 14);
+        Font valueFont = new Font("Arial", Font.PLAIN, 14);
+
+        JPanel textPanel = new JPanel(new GridLayout(7, 2, 10, 8)); 
+        textPanel.setOpaque(false);
+        textPanel.setAlignmentX(Component.CENTER_ALIGNMENT); 
+        
+        
+        class ThemedLabel extends JLabel {
+            ThemedLabel(String text, Font font, boolean isTitle) {
+                super(text);
+                setFont(font);
+                if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+                    setForeground(isTitle ? DarkTheme.TEXT_LIGHT : DarkTheme.TEXT_LIGHT); 
+                } else {
+                    setForeground(LightTheme.TEXT_DARK); 
+                }
+            }
+        }
+
+        textPanel.add(new ThemedLabel("ID:", labelFont, true));
+        textPanel.add(new ThemedLabel(id, valueFont, false));
+        textPanel.add(new ThemedLabel("Name:", labelFont, true));
+        textPanel.add(new ThemedLabel(name, valueFont, false));
+        textPanel.add(new ThemedLabel("Age:", labelFont, true));
+        textPanel.add(new ThemedLabel(age, valueFont, false));
+        textPanel.add(new ThemedLabel("Status:", labelFont, true));
+        textPanel.add(new ThemedLabel(status, valueFont, false));
+        textPanel.add(new ThemedLabel("Main Crime:", labelFont, true));
+        textPanel.add(new ThemedLabel(crime, valueFont, false));
+        textPanel.add(new ThemedLabel("Home Location:", labelFont, true));
+        textPanel.add(new ThemedLabel(homeLocation, valueFont, false));
+        textPanel.add(new ThemedLabel("Last Seen Location:", labelFont, true));
+        textPanel.add(new ThemedLabel(lastSeenLocation, valueFont, false));
+        
+        detailsPanel.add(textPanel);
+        detailsPanel.add(Box.createRigidArea(new Dimension(0, 15)));
+
+        // --- Crime History Logic ---
+        String attachmentPath = null;
+        String cleanedHistory = crimeHistory;
+        
+        if (crimeHistory.contains("[Attached File: ")) {
+            int startIndex = crimeHistory.indexOf("[Attached File: ") + 16;
+            int endIndex = crimeHistory.indexOf("]", startIndex);
+            if (endIndex != -1) {
+                attachmentPath = crimeHistory.substring(startIndex, endIndex);
+                cleanedHistory = crimeHistory.replaceAll("\\[Attached File:.*\\]", "").trim();
+                if (cleanedHistory.isEmpty()) cleanedHistory = "N/A";
+            }
+        }
+
+        JLabel historyLabel = new ThemedLabel("Crime History / Details:", labelFont, true);
+        historyLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        detailsPanel.add(historyLabel);
+        
+        JTextArea historyArea = new JTextArea(cleanedHistory);
+        historyArea.setEditable(false);
+        historyArea.setLineWrap(true);
+        historyArea.setWrapStyleWord(true);
+        historyArea.setFont(valueFont);
+        
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            historyArea.setBackground(DarkTheme.BACKGROUND_PANEL);
+            historyArea.setForeground(DarkTheme.TEXT_LIGHT);
+        } else {
+            historyArea.setBackground(LightTheme.BACKGROUND_PANEL); 
+            historyArea.setForeground(LightTheme.TEXT_DARK);     
+        }
+        
+        JScrollPane historyScroll = new JScrollPane(historyArea);
+        historyScroll.setBorder(BorderFactory.createLineBorder(
+            SessionManager.getCurrentTheme() == SessionManager.Theme.DARK ? DarkTheme.ACCENT_GRAY : LightTheme.ACCENT_GRAY
+        ));
+        detailsPanel.add(historyScroll);
+        
+        detailsPanel.add(Box.createRigidArea(new Dimension(0, 10)));
+
+        JButton viewAttachmentBtn = new JButton("View Attachment");
+        viewAttachmentBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        if (attachmentPath != null) {
+            final String finalPath = attachmentPath; 
+            viewAttachmentBtn.addActionListener(e -> {
+                try {
+                    File fileToOpen = new File(finalPath);
+                    if (fileToOpen.exists()) {
+                        Desktop.getDesktop().open(fileToOpen);
+                    } else {
+                        JOptionPane.showMessageDialog(this, "File not found:\n" + finalPath, "Error", JOptionPane.ERROR_MESSAGE);
+                    }
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(this, "Could not open file:\n" + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            });
+        } else {
+            viewAttachmentBtn.setEnabled(false);
+        }
+        
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            viewAttachmentBtn.setBackground(DarkTheme.ACCENT_TEAL);
+            viewAttachmentBtn.setForeground(DarkTheme.TEXT_DARK);
+        } else {
+            viewAttachmentBtn.setBackground(LightTheme.ACCENT_TEAL);
+            viewAttachmentBtn.setForeground(LightTheme.TEXT_DARK);
+        }
+        detailsPanel.add(viewAttachmentBtn);
+        
+        detailsPanel.add(Box.createVerticalGlue()); 
+
+        JLabel similarityLabel = new ThemedLabel("Similarity Score:", labelFont, true);
+        similarityLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        detailsPanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        detailsPanel.add(similarityLabel);
+        detailsPanel.add(Box.createRigidArea(new Dimension(0, 5)));
+        
+        JProgressBar similarityBar = new JProgressBar(0, 100);
+        similarityBar.setValue((int) similarity);
+        similarityBar.setStringPainted(true);
+        similarityBar.setString(String.format("%.2f%%", similarity));
+        similarityBar.setPreferredSize(new Dimension(100, 20)); 
+        similarityBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+        
+        if (similarity > 85) {
+            similarityBar.setForeground(SessionManager.getCurrentTheme() == SessionManager.Theme.DARK ? DarkTheme.ACCENT_GREEN : LightTheme.ACCENT_GREEN);
+        } else if (similarity > 60) {
+            similarityBar.setForeground(new Color(255, 165, 0)); 
+        } else {
+            similarityBar.setForeground(SessionManager.getCurrentTheme() == SessionManager.Theme.DARK ? DarkTheme.ACCENT_RED : LightTheme.ACCENT_RED);
+        }
+        detailsPanel.add(similarityBar);
+        
+        add(detailsPanel, BorderLayout.CENTER);
+
+       
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        buttonPanel.setBorder(BorderFactory.createEmptyBorder(0, 10, 5, 10)); 
+        buttonPanel.setOpaque(false); 
+        JButton okButton = new JButton("OK");
+        
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            okButton.setBackground(DarkTheme.ACCENT_TEAL);
+            okButton.setForeground(DarkTheme.TEXT_DARK);
+        } else {
+            okButton.setBackground(LightTheme.ACCENT_TEAL);
+            okButton.setForeground(LightTheme.TEXT_DARK);
+        }
+        
+        okButton.addActionListener(e -> dispose()); 
+        buttonPanel.add(okButton);
+        add(buttonPanel, BorderLayout.SOUTH);
+
+        setVisible(true);
+    }
+}

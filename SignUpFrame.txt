@@ -1,0 +1,99 @@
+package criminal;
+
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+
+class SignUpFrame extends JDialog {
+
+    private JTextField userField;
+    private JPasswordField passField1;
+    private JPasswordField passField2;
+
+    public SignUpFrame(JFrame parent) {
+        super(parent, "User Sign Up", true); // True for modal
+
+        setIconImage(IconUtils.createSystemIcon());
+        setSize(400, 300);
+        setLocationRelativeTo(parent);
+        setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.2;
+        panel.add(new JLabel("Username (Email):"), gbc);
+        gbc.gridx = 1; gbc.gridy = 0; gbc.weightx = 0.8;
+        userField = new JTextField();
+        panel.add(userField, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 1;
+        panel.add(new JLabel("Password:"), gbc);
+        gbc.gridx = 1; gbc.gridy = 1;
+        passField1 = new JPasswordField();
+        panel.add(passField1, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 2;
+        panel.add(new JLabel("Confirm Password:"), gbc);
+        gbc.gridx = 1; gbc.gridy = 2;
+        passField2 = new JPasswordField();
+        panel.add(passField2, gbc);
+        
+        gbc.gridx = 1; gbc.gridy = 3; gbc.anchor = GridBagConstraints.EAST; gbc.fill = GridBagConstraints.NONE;
+        JButton signUpBtn = new JButton("Sign Up");
+        panel.add(signUpBtn, gbc);
+        
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            signUpBtn.setBackground(DarkTheme.ACCENT_GREEN);
+            signUpBtn.setForeground(DarkTheme.TEXT_DARK);
+        } else {
+            signUpBtn.setBackground(LightTheme.ACCENT_GREEN);
+            signUpBtn.setForeground(LightTheme.TEXT_DARK);
+        }
+
+        signUpBtn.addActionListener(e -> handleSignUp());
+        
+        add(panel);
+        setVisible(true);
+    }
+
+    private void handleSignUp() {
+        String username = userField.getText().trim();
+        String pass1 = new String(passField1.getPassword());
+        String pass2 = new String(passField2.getPassword());
+
+        if (username.isEmpty() || pass1.isEmpty() || !username.contains("@")) {
+            JOptionPane.showMessageDialog(this, "Please enter a valid email and password.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (!pass1.equals(pass2)) {
+            JOptionPane.showMessageDialog(this, "Passwords do not match.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (AuthUtils.isUserExists(username)) {
+            JOptionPane.showMessageDialog(this, "This username already exists.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (AuthUtils.signUpUser(username, pass1)) {
+            JOptionPane.showMessageDialog(this, 
+                "Sign up successful!\nYour account is now pending admin approval.", 
+                "Success", 
+                JOptionPane.INFORMATION_MESSAGE);
+            dispose();
+        } else {
+            JOptionPane.showMessageDialog(this, "An error occurred during sign up. Please try again.", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+}

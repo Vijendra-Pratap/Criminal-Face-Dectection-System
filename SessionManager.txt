@@ -1,0 +1,142 @@
+package criminal;
+
+import java.awt.Color;
+import java.util.Date;
+import javax.swing.BorderFactory;
+import javax.swing.UIManager;
+import javax.swing.border.CompoundBorder;
+
+class SessionManager {
+    
+    public enum Theme { LIGHT, DARK }
+    
+    public static Date loginTime; 
+    public static String currentUsername; 
+    public static String currentRole;     
+    public static boolean isStatusBarVisible = true; 
+    
+    private static Theme currentTheme = Theme.DARK;
+   
+    public static void startSession(String username, String role) {
+        loginTime = new Date();
+        currentUsername = username;
+        currentRole = role;
+    }
+    
+    public static Date getLoginTime() {
+        return loginTime;
+    }
+
+    public static String getCurrentUsername() {
+        return currentUsername;
+    }
+
+    public static String getCurrentRole() {
+        return currentRole;
+    }
+
+    public static void applyTheme(Theme theme) {
+        currentTheme = theme;
+
+        if (theme == Theme.LIGHT) {
+   
+            UIManager.put("control", LightTheme.BACKGROUND_PANEL);
+            UIManager.put("nimbusBase", LightTheme.ACCENT_TEAL_DARK);
+            UIManager.put("nimbusLightBackground", LightTheme.BACKGROUND_PANEL);
+            UIManager.put("text", LightTheme.TEXT_LIGHT); 
+            UIManager.put("nimbusDisabledText", new Color(128, 128, 128));
+            UIManager.put("nimbusFocus", LightTheme.ACCENT_TEAL);
+            UIManager.put("TitledBorder.titleColor", LightTheme.TEXT_LIGHT);
+            UIManager.put("Panel.background", LightTheme.BACKGROUND_MAIN);
+            UIManager.put("Frame.background", LightTheme.BACKGROUND_MAIN);
+            UIManager.put("Dialog.background", LightTheme.BACKGROUND_MAIN);
+            UIManager.put("Label.background", LightTheme.BACKGROUND_MAIN);
+            UIManager.put("Button.background", LightTheme.ACCENT_TEAL);
+            UIManager.put("TextField.background", LightTheme.TEXT_AREA_BG);
+            UIManager.put("PasswordField.background", LightTheme.TEXT_AREA_BG);
+            UIManager.put("TextArea.background", LightTheme.TEXT_AREA_BG);
+            UIManager.put("ComboBox.background", LightTheme.TEXT_AREA_BG);
+            UIManager.put("Spinner.background", LightTheme.TEXT_AREA_BG);
+            UIManager.put("ScrollPane.background", LightTheme.BACKGROUND_MAIN);
+            UIManager.put("Viewport.background", LightTheme.BACKGROUND_MAIN);
+            UIManager.put("JOptionPane.background", LightTheme.BACKGROUND_MAIN);
+            UIManager.put("OptionPane.background", LightTheme.BACKGROUND_MAIN); 
+            UIManager.put("OptionPane.messageForeground", LightTheme.TEXT_LIGHT);
+            UIManager.put("Label.foreground", LightTheme.TEXT_LIGHT);
+            UIManager.put("Button.foreground", LightTheme.TEXT_DARK);
+            UIManager.put("TextField.foreground", LightTheme.TEXT_LIGHT);
+            UIManager.put("PasswordField.foreground", LightTheme.TEXT_LIGHT);
+            UIManager.put("TextArea.foreground", LightTheme.TEXT_LIGHT);
+            UIManager.put("ComboBox.foreground", LightTheme.TEXT_LIGHT);
+            UIManager.put("Spinner.foreground", LightTheme.TEXT_LIGHT);
+            UIManager.put("TextField.caretForeground", LightTheme.ACCENT_TEAL);
+            UIManager.put("PasswordField.caretForeground", LightTheme.ACCENT_TEAL);
+            UIManager.put("TextArea.caretForeground", LightTheme.ACCENT_TEAL);
+            UIManager.put("TitledBorder.border", BorderFactory.createLineBorder(LightTheme.BACKGROUND_PANEL, 2));
+            UIManager.put("ScrollPane.border", BorderFactory.createLineBorder(LightTheme.BACKGROUND_PANEL));
+            CompoundBorder textBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(LightTheme.ACCENT_GRAY),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+            );
+            UIManager.put("TextField.border", textBorder);
+            UIManager.put("PasswordField.border", textBorder);
+            UIManager.put("TextArea.border", textBorder);
+            
+        } else {
+         
+            UIManager.put("control", DarkTheme.BACKGROUND_PANEL);
+            UIManager.put("nimbusBase", DarkTheme.ACCENT_TEAL_DARK);
+            UIManager.put("nimbusLightBackground", DarkTheme.BACKGROUND_PANEL);
+            UIManager.put("text", DarkTheme.TEXT_LIGHT); 
+            UIManager.put("nimbusDisabledText", new Color(128, 128, 128));
+            UIManager.put("nimbusFocus", DarkTheme.ACCENT_TEAL);
+            UIManager.put("TitledBorder.titleColor", DarkTheme.TEXT_LIGHT);
+            UIManager.put("Panel.background", DarkTheme.BACKGROUND_MAIN);
+            UIManager.put("Frame.background", DarkTheme.BACKGROUND_MAIN);
+            UIManager.put("Dialog.background", DarkTheme.BACKGROUND_MAIN);
+            UIManager.put("Label.background", DarkTheme.BACKGROUND_MAIN);
+            UIManager.put("Button.background", DarkTheme.ACCENT_TEAL);
+            UIManager.put("TextField.background", DarkTheme.TEXT_AREA_BG);
+            UIManager.put("PasswordField.background", DarkTheme.TEXT_AREA_BG);
+            UIManager.put("TextArea.background", DarkTheme.TEXT_AREA_BG);
+            UIManager.put("ComboBox.background", DarkTheme.TEXT_AREA_BG);
+            UIManager.put("Spinner.background", DarkTheme.TEXT_AREA_BG);
+            UIManager.put("ScrollPane.background", DarkTheme.BACKGROUND_MAIN);
+            UIManager.put("Viewport.background", DarkTheme.BACKGROUND_MAIN);
+            UIManager.put("JOptionPane.background", DarkTheme.BACKGROUND_MAIN);
+            UIManager.put("OptionPane.background", DarkTheme.BACKGROUND_MAIN); 
+            UIManager.put("OptionPane.messageForeground", DarkTheme.TEXT_LIGHT);
+            UIManager.put("Label.foreground", DarkTheme.TEXT_LIGHT);
+            UIManager.put("Button.foreground", DarkTheme.TEXT_DARK);
+            UIManager.put("TextField.foreground", DarkTheme.TEXT_LIGHT);
+            UIManager.put("PasswordField.foreground", DarkTheme.TEXT_LIGHT);
+            UIManager.put("TextArea.foreground", DarkTheme.TEXT_LIGHT);
+            UIManager.put("ComboBox.foreground", DarkTheme.TEXT_LIGHT);
+            UIManager.put("Spinner.foreground", DarkTheme.TEXT_LIGHT);
+            UIManager.put("TextField.caretForeground", DarkTheme.ACCENT_TEAL);
+            UIManager.put("PasswordField.caretForeground", DarkTheme.ACCENT_TEAL);
+            UIManager.put("TextArea.caretForeground", DarkTheme.ACCENT_TEAL);
+            UIManager.put("TitledBorder.border", BorderFactory.createLineBorder(DarkTheme.BACKGROUND_PANEL, 2));
+            UIManager.put("ScrollPane.border", BorderFactory.createLineBorder(DarkTheme.BACKGROUND_PANEL));
+            CompoundBorder textBorder = BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(DarkTheme.ACCENT_GRAY),
+                BorderFactory.createEmptyBorder(5, 5, 5, 5)
+            );
+            UIManager.put("TextField.border", textBorder);
+            UIManager.put("PasswordField.border", textBorder);
+            UIManager.put("TextArea.border", textBorder);
+        }
+    }
+
+    public static void toggleTheme() {
+        if (currentTheme == Theme.DARK) {
+            applyTheme(Theme.LIGHT);
+        } else {
+            applyTheme(Theme.DARK);
+        }
+    }
+    
+    public static Theme getCurrentTheme() {
+        return currentTheme;
+    }
+}

@@ -1,0 +1,78 @@
+package criminal;
+
+import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+
+class LoginSuccessDialog extends JDialog {
+
+    public LoginSuccessDialog(JFrame parent, String username, String role) {
+        super(parent, "Success", true); 
+        
+        setIconImage(IconUtils.createSystemIcon());
+        setSize(350, 200);
+        setLocationRelativeTo(parent);
+        setLayout(new BorderLayout());
+
+        JPanel contentPanel = new JPanel(new BorderLayout(15, 15));
+        contentPanel.setOpaque(false);
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JPanel textPanel = new JPanel();
+        textPanel.setLayout(new BoxLayout(textPanel, BoxLayout.Y_AXIS));
+        textPanel.setOpaque(false);
+        
+        JLabel successLabel = new JLabel("Login Successful!");
+        successLabel.setFont(new Font("Arial", Font.BOLD, 22));
+        successLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel welcomeLabel = new JLabel("Welcome, " + username + " (Role: " + role + ")");
+        welcomeLabel.setFont(new Font("Arial", Font.PLAIN, 16));
+        welcomeLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            successLabel.setForeground(DarkTheme.ACCENT_GREEN);
+            welcomeLabel.setForeground(DarkTheme.TEXT_LIGHT);
+        } else {
+            successLabel.setForeground(LightTheme.ACCENT_GREEN);
+            welcomeLabel.setForeground(LightTheme.TEXT_LIGHT); 
+        }
+        
+        textPanel.add(successLabel);
+        textPanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        textPanel.add(welcomeLabel);
+        
+        contentPanel.add(textPanel, BorderLayout.CENTER);
+        
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        buttonPanel.setOpaque(false);
+        JButton okButton = new JButton("Proceed to Dashboard");
+
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            okButton.setBackground(DarkTheme.ACCENT_TEAL);
+            okButton.setForeground(DarkTheme.TEXT_DARK);
+        } else {
+            okButton.setBackground(LightTheme.ACCENT_TEAL);
+            okButton.setForeground(LightTheme.TEXT_DARK);
+        }
+        
+        okButton.addActionListener(e -> dispose()); 
+        buttonPanel.add(okButton);
+        
+        contentPanel.add(buttonPanel, BorderLayout.SOUTH);
+        
+        add(contentPanel, BorderLayout.CENTER);
+        getRootPane().setDefaultButton(okButton);
+        setVisible(true);
+    }
+}

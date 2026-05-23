@@ -1,0 +1,302 @@
+package criminal;
+
+import java.awt.BorderLayout;
+import java.awt.Desktop; 
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Image;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.io.UnsupportedEncodingException; 
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Base64; 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea; 
+import javax.swing.SwingConstants;
+
+class ViewCriminalsFrame extends JFrame {
+    private JPanel panel;
+    private Map<JCheckBox, String> checkMap = new HashMap<>();
+
+    public ViewCriminalsFrame() {
+        setTitle("View All People (Detailed)");
+        setIconImage(IconUtils.createSystemIcon());
+        setSize(800, 600);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+
+        panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        
+        JScrollPane scrollPane = new JScrollPane(panel);
+        add(scrollPane, BorderLayout.CENTER);
+
+        JPanel top = new JPanel();
+        JButton sortName = new JButton("Sort by Name");
+        JButton sortAge = new JButton("Sort by Age");
+        JButton sortCrime = new JButton("Sort by Crime");
+        JButton deleteSelected = new JButton("Delete Selected");
+        
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            sortName.setBackground(DarkTheme.ACCENT_TEAL);
+            sortName.setForeground(DarkTheme.TEXT_DARK);
+            sortAge.setBackground(DarkTheme.ACCENT_TEAL);
+            sortAge.setForeground(DarkTheme.TEXT_DARK);
+            sortCrime.setBackground(DarkTheme.ACCENT_TEAL);
+            sortCrime.setForeground(DarkTheme.TEXT_DARK);
+            deleteSelected.setBackground(DarkTheme.ACCENT_RED); 
+            deleteSelected.setForeground(DarkTheme.TEXT_LIGHT);
+        } else {
+            sortName.setBackground(LightTheme.ACCENT_TEAL);
+            sortName.setForeground(LightTheme.TEXT_DARK);
+            sortAge.setBackground(LightTheme.ACCENT_TEAL);
+            sortAge.setForeground(LightTheme.TEXT_DARK);
+            sortCrime.setBackground(LightTheme.ACCENT_TEAL);
+            sortCrime.setForeground(LightTheme.TEXT_DARK);
+            deleteSelected.setBackground(LightTheme.ACCENT_RED); 
+            deleteSelected.setForeground(LightTheme.TEXT_LIGHT);
+        }
+
+        top.add(sortName); top.add(sortAge); top.add(sortCrime); top.add(deleteSelected);
+        add(top, BorderLayout.NORTH);
+
+        sortName.addActionListener(e -> loadCriminals("name"));
+        sortAge.addActionListener(e -> loadCriminals("age"));
+        sortCrime.addActionListener(e -> loadCriminals("crime"));
+        deleteSelected.addActionListener(e -> deleteSelectedCriminals());
+
+        loadCriminals(null);
+        setVisible(true);
+    }
+
+    
+    private String decodeIfBase64(String value) {
+        if (value == null) return "";
+        try {
+            return new String(Base64.getDecoder().decode(value), "UTF-8");
+        } catch (IllegalArgumentException | UnsupportedEncodingException e) {
+            return value; 
+        }
+    }
+    private void loadCriminals(String sortBy) {
+        panel.removeAll(); checkMap.clear();
+        File dbFolder = new File("db"); File detailsFile = new File(dbFolder, "details.txt");
+
+        if (!dbFolder.exists() || !detailsFile.exists()) {
+            JLabel lbl = new JLabel("No criminals found.");
+            panel.add(lbl); panel.revalidate(); panel.repaint();
+            return;
+        }
+
+        try {
+            List<String> lines = Files.readAllLines(detailsFile.toPath());
+            
+            if (sortBy != null) {
+                lines.sort((a, b) -> {
+                    String[] p1 = a.split(","), p2 = b.split(",");
+                    if (p1.length < 6 || p2.length < 6) return 0;
+                    try {
+                        switch (sortBy) {
+                            case "name": return p1[2].compareToIgnoreCase(p2[2]); 
+                            case "age": return Integer.parseInt(p1[3]) - Integer.parseInt(p2[3]);
+                            case "crime": return p1[4].compareToIgnoreCase(p2[4]); 
+                        }
+                    } catch (Exception ex) {
+                        return 0;
+                    }
+                    return 0;
+                });
+            }
+
+            for (String line : lines) {
+                String[] parts = line.split(",");
+                
+                String id = parts[0];
+                String imgFile = parts[1];
+                String name = decodeIfBase64(parts[2]);
+                String age = parts[3];
+                String crime = decodeIfBase64(parts[4]);
+                String status = parts[5];
+                String homeLocation = parts.length > 6 ? decodeIfBase64(parts[6]) : "N/A";
+                String lastSeenLocation = parts.length > 7 ? decodeIfBase64(parts[7]) : "N/A";
+                String crimeHistory = parts.length > 8 ? decodeIfBase64(parts[8]) : "N/A";
+                
+                
+                String formattedID = String.format("PID-%06d", Integer.parseInt(id));
+                
+                JPanel personEntryPanel = new JPanel(new BorderLayout(10, 10));
+                
+                if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+                    personEntryPanel.setBackground(DarkTheme.BACKGROUND_PANEL);
+                    personEntryPanel.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(DarkTheme.ACCENT_GRAY, 1),
+                        BorderFactory.createEmptyBorder(10, 10, 10, 10) 
+                    ));
+                } else {
+                    personEntryPanel.setBackground(LightTheme.BACKGROUND_PANEL);
+                    personEntryPanel.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(LightTheme.ACCENT_GRAY, 1),
+                        BorderFactory.createEmptyBorder(10, 10, 10, 10) 
+                    ));
+                }
+
+                File imgF = new File(dbFolder, imgFile);
+                JLabel imgLabel = new JLabel();
+                imgLabel.setPreferredSize(new Dimension(150, 150));
+                imgLabel.setHorizontalAlignment(SwingConstants.CENTER);
+                imgLabel.setVerticalAlignment(SwingConstants.TOP);
+                if (imgF.exists()) {
+                    BufferedImage img = ImageIO.read(imgF);
+                    Image scaled = img.getScaledInstance(150, 150, Image.SCALE_SMOOTH);
+                    imgLabel.setIcon(new ImageIcon(scaled));
+                } else {
+                    imgLabel.setText("No Image");
+                }
+                personEntryPanel.add(imgLabel, BorderLayout.WEST);
+
+                JPanel detailsPanel = new JPanel(new BorderLayout(5, 5));
+                detailsPanel.setOpaque(false);
+
+                JPanel topDetailsPanel = new JPanel(new GridLayout(7, 2, 5, 2));
+                topDetailsPanel.setOpaque(false);
+                
+                Font labelFont = new Font("Arial", Font.BOLD, 12);
+                Font valueFont = new Font("Arial", Font.PLAIN, 12);
+
+                topDetailsPanel.add(new JLabel("ID:") {{ setFont(labelFont); }});
+                topDetailsPanel.add(new JLabel(formattedID) {{ setFont(valueFont); }});
+                topDetailsPanel.add(new JLabel("Name:") {{ setFont(labelFont); }});
+                topDetailsPanel.add(new JLabel(name) {{ setFont(valueFont); }});
+                topDetailsPanel.add(new JLabel("Age:") {{ setFont(labelFont); }});
+                topDetailsPanel.add(new JLabel(age) {{ setFont(valueFont); }});
+                topDetailsPanel.add(new JLabel("Status:") {{ setFont(labelFont); }});
+                topDetailsPanel.add(new JLabel(status) {{ setFont(valueFont); }});
+                topDetailsPanel.add(new JLabel("Main Crime:") {{ setFont(labelFont); }});
+                topDetailsPanel.add(new JLabel(crime) {{ setFont(valueFont); }});
+                topDetailsPanel.add(new JLabel("Home Location:") {{ setFont(labelFont); }});
+                topDetailsPanel.add(new JLabel(homeLocation) {{ setFont(valueFont); }});
+                topDetailsPanel.add(new JLabel("Last Seen:") {{ setFont(labelFont); }});
+                topDetailsPanel.add(new JLabel(lastSeenLocation) {{ setFont(valueFont); }});
+                
+                detailsPanel.add(topDetailsPanel, BorderLayout.NORTH);
+
+                String attachmentPath = null;
+                String cleanedHistory = crimeHistory;
+                
+                if (crimeHistory.contains("[Attached File: ")) {
+                    int startIndex = crimeHistory.indexOf("[Attached File: ") + 16;
+                    int endIndex = crimeHistory.indexOf("]", startIndex);
+                    if (endIndex != -1) {
+                        attachmentPath = crimeHistory.substring(startIndex, endIndex);
+                        cleanedHistory = crimeHistory.replaceAll("\\[Attached File:.*\\]", "").trim();
+                        if (cleanedHistory.isEmpty()) cleanedHistory = "N/A";
+                    }
+                }
+
+                JTextArea historyArea = new JTextArea(cleanedHistory);
+                historyArea.setEditable(false);
+                historyArea.setLineWrap(true);
+                historyArea.setWrapStyleWord(true);
+                historyArea.setFont(valueFont);
+                
+                if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+                    historyArea.setBackground(DarkTheme.TEXT_AREA_BG);
+                    historyArea.setForeground(DarkTheme.TEXT_LIGHT);
+                } else {
+                    historyArea.setBackground(LightTheme.TEXT_AREA_BG);
+                    historyArea.setForeground(LightTheme.TEXT_LIGHT);
+                }
+                
+                JScrollPane historyScroll = new JScrollPane(historyArea);
+                historyScroll.setBorder(BorderFactory.createTitledBorder("Crime History / Details"));
+                detailsPanel.add(historyScroll, BorderLayout.CENTER);
+
+                JButton viewAttachmentBtn = new JButton("View Attachment");
+                if (attachmentPath != null) {
+                    final String finalPath = attachmentPath;
+                    viewAttachmentBtn.addActionListener(e -> {
+                        try {
+                            File fileToOpen = new File(finalPath);
+                            if (fileToOpen.exists()) {
+                                Desktop.getDesktop().open(fileToOpen);
+                            } else {
+                                JOptionPane.showMessageDialog(this, "File not found:\n" + finalPath, "Error", JOptionPane.ERROR_MESSAGE);
+                            }
+                        } catch (Exception ex) {
+                            JOptionPane.showMessageDialog(this, "Could not open file:\n" + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+                        }
+                    });
+                } else {
+                    viewAttachmentBtn.setEnabled(false);
+                }
+                
+                if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+                    viewAttachmentBtn.setBackground(DarkTheme.ACCENT_TEAL);
+                    viewAttachmentBtn.setForeground(DarkTheme.TEXT_DARK);
+                } else {
+                    viewAttachmentBtn.setBackground(LightTheme.ACCENT_TEAL);
+                    viewAttachmentBtn.setForeground(LightTheme.TEXT_DARK);
+                }
+                detailsPanel.add(viewAttachmentBtn, BorderLayout.SOUTH);
+
+                personEntryPanel.add(detailsPanel, BorderLayout.CENTER);
+
+                JCheckBox selectBox = new JCheckBox();
+                selectBox.setOpaque(false);
+                checkMap.put(selectBox, id); 
+                personEntryPanel.add(selectBox, BorderLayout.EAST);
+
+                panel.add(personEntryPanel);
+                panel.add(Box.createRigidArea(new Dimension(0, 5)));
+            }
+        } catch (IOException e) { e.printStackTrace(); }
+
+        panel.revalidate(); panel.repaint();
+    }
+    
+    private void deleteSelectedCriminals() {
+        int confirm = JOptionPane.showConfirmDialog(this, "Delete selected people?", "Confirm Delete", JOptionPane.YES_NO_OPTION);
+        if (confirm != JOptionPane.YES_OPTION) return;
+        File dbFolder = new File("db"); File detailsFile = new File(dbFolder,"details.txt");
+        try {
+            List<String> lines = Files.readAllLines(detailsFile.toPath());
+            List<String> remaining = new ArrayList<>();
+            for(String line: lines) {
+                boolean toDelete = false;
+                for (Map.Entry<JCheckBox, String> e : checkMap.entrySet()) {
+                    if (e.getKey().isSelected() && line.startsWith(e.getValue() + ",")) {
+                        String[] parts = line.split(",");
+                        if (parts.length >= 2) {
+                            File imgF = new File(dbFolder, parts[1]); 
+                            imgF.delete();
+                            LoggerUtils.log("Deleted person: " + parts[2]); 
+                        }
+                        toDelete = true; 
+                        break;
+                    }
+                }
+                if(!toDelete) remaining.add(line);
+            }
+            Files.write(detailsFile.toPath(), remaining);
+            loadCriminals(null);
+        } catch(IOException e){ e.printStackTrace(); }
+    }
+}

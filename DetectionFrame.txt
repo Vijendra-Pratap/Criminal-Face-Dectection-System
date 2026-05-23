@@ -1,0 +1,449 @@
+package criminal;
+
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.image.BufferedImage;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
+import java.io.UnsupportedEncodingException;
+import java.util.Base64;
+import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTextArea;
+import javax.swing.SwingConstants;
+import javax.swing.filechooser.FileNameExtensionFilter;
+
+class DetectionFrame extends JFrame {
+    private JTextArea resultArea;
+    private JLabel uploadedImgLabel;
+    private JLabel matchedImgLabel;
+    
+    private BufferedImage originalUploadedImage; 
+    private BufferedImage matchedImage;
+    private double zoomFactor = 1.0;
+    
+    
+    private static final int GRID_SIZE = 4; 
+    private static final int BLOCK_COUNT = GRID_SIZE * GRID_SIZE;
+    private static final int IMG_DIM = 200;
+    private static final int BLOCK_DIM = IMG_DIM / GRID_SIZE; 
+
+    public DetectionFrame() {
+        setTitle("Search by Picture");
+        
+        setSize(900, 700);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        JPanel topPanel = new JPanel();
+        JButton uploadBtn = new JButton("Upload Image");
+        JButton matchBtn = new JButton("Match Image");
+        JButton zoomInBtn = new JButton("Zoom In");
+        JButton zoomOutBtn = new JButton("Zoom Out");
+
+        uploadBtn.setBackground(new Color(0, 150, 136)); 
+        uploadBtn.setForeground(Color.BLACK); 
+        matchBtn.setBackground(new Color(0, 150, 136));
+        matchBtn.setForeground(Color.BLACK);
+        zoomInBtn.setBackground(new Color(238, 238, 238)); 
+        zoomInBtn.setForeground(Color.BLACK);
+        zoomOutBtn.setBackground(new Color(238, 238, 238));
+        zoomOutBtn.setForeground(Color.BLACK);
+       
+
+        topPanel.add(uploadBtn);
+        topPanel.add(matchBtn);
+        topPanel.add(zoomInBtn);
+        topPanel.add(zoomOutBtn);
+        add(topPanel, BorderLayout.NORTH);
+
+        uploadedImgLabel = new JLabel("Upload an image to start", SwingConstants.CENTER);
+        uploadedImgLabel.setOpaque(true);
+        matchedImgLabel = new JLabel("Match will appear here", SwingConstants.CENTER);
+        matchedImgLabel.setOpaque(true);
+
+        
+        uploadedImgLabel.setBackground(new Color(245, 245, 245)); 
+        uploadedImgLabel.setForeground(Color.BLACK); 
+        matchedImgLabel.setBackground(new Color(245, 245, 245));
+        matchedImgLabel.setForeground(Color.BLACK);
+        
+
+        JPanel leftPanel = new JPanel(new BorderLayout());
+        JLabel leftLabel = new JLabel("Uploaded Image", SwingConstants.CENTER);
+        leftLabel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        leftPanel.add(leftLabel, BorderLayout.NORTH);
+        JScrollPane leftScroll = new JScrollPane(uploadedImgLabel);
+        leftPanel.add(leftScroll, BorderLayout.CENTER);
+
+        JPanel rightPanel = new JPanel(new BorderLayout());
+        JLabel rightLabel = new JLabel("Matched Image", SwingConstants.CENTER);
+        rightLabel.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        rightPanel.add(rightLabel, BorderLayout.NORTH);
+        JScrollPane rightScroll = new JScrollPane(matchedImgLabel);
+        rightPanel.add(rightScroll, BorderLayout.CENTER);
+
+        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftPanel, rightPanel);
+        splitPane.setResizeWeight(0.5);
+        splitPane.setBorder(null);
+        add(splitPane, BorderLayout.CENTER);
+
+        resultArea = new JTextArea(6, 20);
+        resultArea.setEditable(false);
+        resultArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        JScrollPane resultScroll = new JScrollPane(resultArea);
+        add(resultScroll, BorderLayout.SOUTH);
+
+        uploadBtn.addActionListener(e -> chooseImage());
+        matchBtn.addActionListener(e -> matchImage());
+
+        zoomInBtn.addActionListener(e -> zoomImages(1.2));
+        zoomOutBtn.addActionListener(e -> zoomImages(0.8));
+
+        setVisible(true);
+    }
+
+   
+    private void chooseImage() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileFilter(new FileNameExtensionFilter("Images", "jpg", "png", "jpeg"));
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            File selectedFile = chooser.getSelectedFile();
+            try {
+                originalUploadedImage = ImageIO.read(selectedFile);
+                if (originalUploadedImage == null) {
+                    throw new IOException("Could not read image file.");
+                }
+                zoomFactor = 1.0;
+                displayUploadedImage(); 
+                matchedImage = null;
+                matchedImgLabel.setIcon(null);
+                matchedImgLabel.setText("Match will appear here");
+                resultArea.setText("--- Ready to match ---");
+            } catch (IOException e) {
+                JOptionPane.showMessageDialog(this, "Error loading image: " + e.getMessage());
+            }
+        }
+    }
+
+    private void zoomImages(double factor) {
+        this.zoomFactor *= factor;
+        displayUploadedImage();
+        displayMatchedImage();
+    }
+
+    private void displayUploadedImage() {
+        if (originalUploadedImage != null) {
+            int w = (int) (originalUploadedImage.getWidth() * zoomFactor);
+            int h = (int) (originalUploadedImage.getHeight() * zoomFactor);
+            if (w < 1) w = 1;
+            if (h < 1) h = 1;
+            Image scaled = originalUploadedImage.getScaledInstance(w, h, Image.SCALE_SMOOTH);
+            uploadedImgLabel.setIcon(new ImageIcon(scaled));
+            uploadedImgLabel.setText(null);
+        }
+    }
+
+    private void displayMatchedImage() {
+        if (matchedImage != null) {
+            int w = (int) (matchedImage.getWidth() * zoomFactor);
+            int h = (int) (matchedImage.getHeight() * zoomFactor);
+            if (w < 1) w = 1;
+            if (h < 1) h = 1;
+            Image scaled = matchedImage.getScaledInstance(w, h, Image.SCALE_SMOOTH);
+            matchedImgLabel.setIcon(new ImageIcon(scaled));
+            matchedImgLabel.setText(null);
+        }
+    }
+
+    private String decodeIfBase64(String value) {
+        if (value == null) return "";
+        try {
+            return new String(Base64.getDecoder().decode(value), "UTF-8");
+        } catch (IllegalArgumentException | UnsupportedEncodingException e) {
+            return value; 
+        }
+    }
+
+    
+    private void matchImage() {
+        if (originalUploadedImage == null) {
+            JOptionPane.showMessageDialog(this, "Please upload an image first.");
+            return;
+        }
+
+        try {
+            BufferedImage inputImg = preprocessImage(originalUploadedImage);
+            if (inputImg == null) {
+                 JOptionPane.showMessageDialog(this, "Failed to preprocess input image. Aborting.", "Processing Error", JOptionPane.ERROR_MESSAGE);
+                 return;
+            }
+
+            File dbFolder = new File("db");
+            File detailsFile = new File(dbFolder, "details.txt");
+            if (!dbFolder.exists() || !detailsFile.exists()) {
+                JOptionPane.showMessageDialog(this, "Database file not found!");
+                return;
+            }
+
+           
+            BufferedImage inputLBP = createLBPImage(inputImg);
+            long inputHash = calculateAverageHash(inputImg);
+            double[][] inputLbpHist = calculateSpatialHistograms(inputLBP);
+            double[][] inputBrightnessHist = calculateSpatialHistograms(inputImg);
+
+            double maxSimilarity = -1;
+            String bestMatchFile = null;
+            String[] bestMatchDetails = null;
+            int imagesChecked = 0;
+
+            try (BufferedReader br = new BufferedReader(new FileReader(detailsFile))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    imagesChecked++;
+                    String[] parts = line.split(",");
+                    if (parts.length < 6) continue;
+
+                    String imgFile = parts[1];
+                    File dbImgFile = new File(dbFolder, imgFile);
+                    if (!dbImgFile.exists()) continue;
+                    BufferedImage dbImgRaw = ImageIO.read(dbImgFile);
+                    if (dbImgRaw == null) continue;
+
+                    BufferedImage dbImg = preprocessImage(dbImgRaw);
+                    if (dbImg == null) {
+                        System.err.println("Skipping db image, failed to preprocess: " + imgFile);
+                        continue;
+                    }
+                    BufferedImage dbLBP = createLBPImage(dbImg);
+                    long dbHash = calculateAverageHash(dbImg);
+                    double[][] dbLbpHist = calculateSpatialHistograms(dbLBP);
+                    double[][] dbBrightnessHist = calculateSpatialHistograms(dbImg);
+
+                    double spatialLbpSimilarity = compareSpatialHistograms(inputLbpHist, dbLbpHist);
+                    
+                    int distance = calculateHammingDistance(inputHash, dbHash);
+                    double pHashSimilarity = (1.0 - (distance / 64.0)) * 100.0;
+                    
+                    double spatialBrightnessSimilarity = compareSpatialHistograms(inputBrightnessHist, dbBrightnessHist);
+
+                   
+                    double finalSimilarity = (spatialLbpSimilarity * 0.5) +
+                                               (pHashSimilarity * 0.3) +
+                                               (spatialBrightnessSimilarity * 0.2);
+
+                    if (finalSimilarity > maxSimilarity) {
+                        maxSimilarity = finalSimilarity;
+                        bestMatchFile = imgFile;
+                        bestMatchDetails = parts;
+                    }
+                }
+            }
+            if (bestMatchFile != null && bestMatchDetails != null && maxSimilarity >= 70.0) {
+                String formattedID = String.format("PID-%06d", Integer.parseInt(bestMatchDetails[0]));
+                String name = decodeIfBase64(bestMatchDetails[2]);
+                String age = bestMatchDetails[3];
+                String crime = decodeIfBase64(bestMatchDetails[4]);
+                String status = bestMatchDetails[5];
+                String homeLocation = bestMatchDetails.length > 6 ? decodeIfBase64(bestMatchDetails[6]) : "N/A";
+                String lastSeenLocation = bestMatchDetails.length > 7 ? decodeIfBase64(bestMatchDetails[7]) : "N/A";
+                String crimeHistory = bestMatchDetails.length > 8 ? decodeIfBase64(bestMatchDetails[8]) : "N/A";
+
+                resultArea.setText(String.format(
+                        "--- MATCH FOUND ---\nID: %s\nName: %s\nAge: %s\nCrime: %s\nStatus: %s\nHome: %s\nLast Seen: %s\nSimilarity: %.2f%%",
+                        formattedID, name, age, crime, status, homeLocation, lastSeenLocation, maxSimilarity
+                ));
+                matchedImage = ImageIO.read(new File(dbFolder, bestMatchFile));
+                displayMatchedImage();
+                
+                new MatchResultDialog(this, matchedImage, formattedID, name, age, 
+                                      crime, maxSimilarity, status, homeLocation, 
+                                      lastSeenLocation, crimeHistory);
+                
+            } else if (imagesChecked > 0) {
+                try {
+                    matchedImage = ImageIO.read(new File("not_found.png"));
+                    displayMatchedImage();
+                } catch (IOException ex) {
+                    matchedImage = null;
+                    matchedImgLabel.setIcon(null);
+                    matchedImgLabel.setText("No match found");
+                }
+                resultArea.setText(String.format("--- NO MATCH ---\nSearched %d records.\nHighest similarity: %.2f%%", imagesChecked, maxSimilarity));
+                JOptionPane.showMessageDialog(this,
+                        String.format("No person in the database matched the image.\n(Highest similarity: %.2f%%)", maxSimilarity),
+                        "No Match Found",
+                        JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                matchedImage = null;
+                matchedImgLabel.setIcon(null);
+                matchedImgLabel.setText("No match found");
+                resultArea.setText("--- DATABASE IS EMPTY ---");
+                JOptionPane.showMessageDialog(this,
+                        "The database is empty. Please 'Add Person' first.",
+                        "Database Empty",
+                        JOptionPane.WARNING_MESSAGE);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            resultArea.setText("Error: " + e.getMessage());
+        }
+    }
+    
+    
+    
+    private BufferedImage preprocessImage(BufferedImage img) {
+        if (img == null) return null;
+        int w = img.getWidth();
+        int h = img.getHeight();
+        
+        int size = Math.min(w, h);
+        int xOffset = (w - size) / 2;
+        int yOffset = (h - size) / 2;
+
+        BufferedImage squareCrop = img.getSubimage(xOffset, yOffset, size, size);
+
+        Image tmp = squareCrop.getScaledInstance(IMG_DIM, IMG_DIM, Image.SCALE_SMOOTH);
+        BufferedImage resized = new BufferedImage(IMG_DIM, IMG_DIM, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D g2d = resized.createGraphics();
+        g2d.drawImage(tmp, 0, 0, null);
+        g2d.dispose();
+        
+        return resized;
+    }
+
+    
+    private double[][] calculateSpatialHistograms(BufferedImage img) {
+        double[][] spatialHistograms = new double[BLOCK_COUNT][256];
+        double pixelsPerBlock = (double)BLOCK_DIM * BLOCK_DIM; 
+
+        for (int blockY = 0; blockY < GRID_SIZE; blockY++) {
+            for (int blockX = 0; blockX < GRID_SIZE; blockX++) {
+                
+                int blockIndex = blockY * GRID_SIZE + blockX;
+                double[] currentHist = new double[256]; 
+                
+                int startX = blockX * BLOCK_DIM;
+                int startY = blockY * BLOCK_DIM;
+                int endX = startX + BLOCK_DIM;
+                int endY = startY + BLOCK_DIM;
+                
+                int pixelCountInBlock = 0;
+
+                for (int y = startY; y < endY; y++) {
+                    for (int x = startX; x < endX; x++) {
+                        
+                        if (x == 0 || y == 0 || x == IMG_DIM - 1 || y == IMG_DIM - 1) {
+                         
+                        } else {
+                            int gray = img.getRGB(x, y) & 0xff;
+                            currentHist[gray]++;
+                            pixelCountInBlock++;
+                        }
+                    }
+                }
+
+           
+                if (pixelCountInBlock > 0) {
+                    for (int i = 0; i < 256; i++) {
+                        currentHist[i] = currentHist[i] / pixelCountInBlock;
+                    }
+                }
+                
+                spatialHistograms[blockIndex] = currentHist;
+            }
+        }
+        return spatialHistograms;
+    }
+
+    
+    private double compareSpatialHistograms(double[][] hists1, double[][] hists2) {
+        double totalSimilarity = 0.0;
+
+        for (int i = 0; i < BLOCK_COUNT; i++) {
+            double[] hist1 = hists1[i];
+            double[] hist2 = hists2[i];
+            
+            double diff = 0.0;
+            for (int j = 0; j < 256; j++) {
+                diff += Math.abs(hist1[j] - hist2[j]);
+            }
+            double blockSimilarity = (1.0 - (diff / 2.0)) * 100.0;
+            totalSimilarity += blockSimilarity;
+        }
+        return totalSimilarity / BLOCK_COUNT;
+    }
+
+    private BufferedImage createLBPImage(BufferedImage img) {
+        int w = img.getWidth();
+        int h = img.getHeight();
+        
+        BufferedImage lbpImg = new BufferedImage(w, h, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D g = lbpImg.createGraphics();
+        g.setColor(Color.BLACK);
+        g.fillRect(0, 0, w, h);
+        g.dispose();
+        
+        for (int y = 1; y < h - 1; y++) {
+            for (int x = 1; x < w - 1; x++) {
+                int centerGray = img.getRGB(x, y) & 0xff;
+                int lbpCode = 0;
+                if ((img.getRGB(x - 1, y - 1) & 0xff) >= centerGray) lbpCode += 1;
+                if ((img.getRGB(x, y - 1) & 0xff) >= centerGray) lbpCode += 2;
+                if ((img.getRGB(x + 1, y - 1) & 0xff) >= centerGray) lbpCode += 4;
+                if ((img.getRGB(x + 1, y) & 0xff) >= centerGray) lbpCode += 8;
+                if ((img.getRGB(x + 1, y + 1) & 0xff) >= centerGray) lbpCode += 16;
+                if ((img.getRGB(x, y + 1) & 0xff) >= centerGray) lbpCode += 32;
+                if ((img.getRGB(x - 1, y + 1) & 0xff) >= centerGray) lbpCode += 64;
+                if ((img.getRGB(x - 1, y) & 0xff) >= centerGray) lbpCode += 128;
+
+                lbpImg.setRGB(x, y, (lbpCode << 16) | (lbpCode << 8) | lbpCode);
+            }
+        }
+        return lbpImg;
+    }
+    
+    private long calculateAverageHash(BufferedImage img) {
+        BufferedImage hashImg = new BufferedImage(8, 8, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D g2d = hashImg.createGraphics();
+        g2d.drawImage(img.getScaledInstance(8, 8, Image.SCALE_SMOOTH), 0, 0, null);
+        g2d.dispose();
+        long sum = 0;
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                sum += (hashImg.getRGB(x, y) & 0xff);
+            }
+        }
+        double average = sum / 64.0;
+        long hash = 0L;
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                int gray = hashImg.getRGB(x, y) & 0xff;
+                if (gray >= average) {
+                    hash |= (1L << (y * 8 + x));
+                }
+            }
+        }
+        return hash;
+    }
+
+    private int calculateHammingDistance(long hash1, long hash2) {
+        return Long.bitCount(hash1 ^ hash2);
+    }
+}

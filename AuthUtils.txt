@@ -1,0 +1,272 @@
+package criminal;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
+class AuthUtils {
+
+    private static final String USERS_FILE = "db/users.txt"; 
+    
+    public static synchronized boolean verifyUser(String username, String password, String role) { 
+        File usersFile = new File(USERS_FILE);
+        if (!usersFile.exists()) { 
+            return false;
+        } 
+
+        try {
+            String encryptedPassword = CryptoUtils.encrypt(password);
+            List<String> lines = Files.readAllLines(usersFile.toPath()); 
+
+            for (String line : lines) {
+                String[] parts = line.split(",");
+                if (parts.length == 4) { 
+                    String storedUser = parts[0];
+                    String storedPass = parts[1]; 
+                    String storedRole = parts[2];
+                    String storedStatus = parts[3];
+                    if (storedUser.equalsIgnoreCase(username) && 
+                        storedPass.equals(encryptedPassword) &&
+                        storedRole.equalsIgnoreCase(role) &&
+                        storedStatus.equalsIgnoreCase("active")) {
+                      
+                        return true; 
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } 
+        return false;
+    } 
+
+ 
+    public static synchronized void bootstrapDefaultAdmin() {
+        File usersFile = new File(USERS_FILE);
+        if (usersFile.exists()) return; 
+
+        try {
+            File dbFolder = new File("db");
+            if (!dbFolder.exists()) dbFolder.mkdir(); 
+            
+            String defaultUser = "admin";
+            String encryptedPass = CryptoUtils.encrypt("admin123");
+            String defaultRole = "admin";
+            String defaultStatus = "active";
+            String defaultEntry = defaultUser + "," + encryptedPass + "," + defaultRole + "," + defaultStatus; 
+
+            Files.write(usersFile.toPath(), List.of(defaultEntry));
+            LoggerUtils.log("Bootstrap: Created default admin user in " + USERS_FILE); 
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        } 
+    }
+
+
+    public static synchronized boolean isUserExists(String username) {
+        File usersFile = new File(USERS_FILE);
+        if (!usersFile.exists()) return false; 
+
+        try {
+            List<String> lines = Files.readAllLines(usersFile.toPath());
+            for (String line : lines) { 
+                String[] parts = line.split(",");
+                if (parts.length > 0 && parts[0].equalsIgnoreCase(username)) { 
+                    return true;
+                } 
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        } 
+        return false;
+    } 
+
+    public static synchronized boolean addUser(String username, String password, String role) {
+        try {
+            String encryptedPass = CryptoUtils.encrypt(password);
+            String newEntry = username + "," + encryptedPass + "," + role + ",active" + System.lineSeparator(); 
+            Files.write( 
+                Paths.get(USERS_FILE),
+                newEntry.getBytes(),
+                StandardOpenOption.APPEND, StandardOpenOption.CREATE
+            );
+            LoggerUtils.log("Admin added new user: " + username + " (Role: " + role + ")"); 
+            return true;
+        } catch (Exception e) { 
+            e.printStackTrace();
+            return false;
+        } 
+    }
+
+  
+    public static synchronized boolean signUpUser(String username, String password) {
+        try {
+            String encryptedPass = CryptoUtils.encrypt(password);
+            String newEntry = username + "," + encryptedPass + ",user,pending" + System.lineSeparator(); 
+            Files.write( 
+                Paths.get(USERS_FILE),
+                newEntry.getBytes(),
+                StandardOpenOption.APPEND, StandardOpenOption.CREATE
+            );
+            LoggerUtils.log("New user signed up (pending): " + username); 
+            return true;
+        } catch (Exception e) { 
+            e.printStackTrace();
+            return false;
+        } 
+    }
+
+    public static synchronized boolean resetPassword(String username, String newPassword) {
+        File usersFile = new File(USERS_FILE);
+        if (!usersFile.exists()) return false; 
+
+        try {
+            List<String> lines = Files.readAllLines(usersFile.toPath());
+            List<String> newLines = new ArrayList<>(); 
+            boolean userFound = false;
+
+            String encryptedNewPass = CryptoUtils.encrypt(newPassword);
+            for (String line : lines) { 
+                String[] parts = line.split(",");
+                if (parts.length == 4 && parts[0].equalsIgnoreCase(username)) { 
+                
+                    newLines.add(parts[0] + "," + encryptedNewPass + "," + parts[2] + "," + parts[3]);
+                    userFound = true; 
+                } else {
+                    newLines.add(line);
+                } 
+            }
+
+            if (userFound) {
+                Files.write(usersFile.toPath(), newLines);
+                LoggerUtils.log("Admin reset password for user: " + username); 
+                return true;
+            } else { 
+                return false;
+            } 
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false; 
+        }
+    }
+    
+    
+    public static synchronized List<String> listPendingUsers() {
+        List<String> pendingUsers = new ArrayList<>();
+        File usersFile = new File(USERS_FILE); 
+        if (!usersFile.exists()) return pendingUsers;
+
+        try {
+            List<String> lines = Files.readAllLines(usersFile.toPath());
+            for (String line : lines) { 
+                String[] parts = line.split(",");
+                if (parts.length == 4 && parts[3].equalsIgnoreCase("pending")) { 
+                    pendingUsers.add(parts[0]);
+                } 
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        } 
+        return pendingUsers;
+    } 
+
+  
+    public static synchronized List<String> getAllUserDetails() {
+        List<String> allUsers = new ArrayList<>();
+        File usersFile = new File(USERS_FILE);
+        if (!usersFile.exists()) return allUsers;
+
+        try {
+            List<String> lines = Files.readAllLines(usersFile.toPath());
+            for (String line : lines) {
+                String[] parts = line.split(",");
+                if (parts.length == 4) {
+                
+                    allUsers.add(parts[0] + " (" + parts[2] + ", " + parts[3] + ")");
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return allUsers;
+    }
+
+    
+    public static synchronized boolean approveUser(String username) {
+        return changeUserStatus(username, "active"); 
+    }
+
+    
+    public static synchronized boolean denyUser(String username) {
+        File usersFile = new File(USERS_FILE);
+        if (!usersFile.exists()) return false; 
+
+        try {
+            List<String> lines = Files.readAllLines(usersFile.toPath());
+            List<String> newLines = new ArrayList<>(); 
+            boolean userFound = false;
+
+            for (String line : lines) {
+                String[] parts = line.split(",");
+                if (parts.length > 0 && parts[0].equalsIgnoreCase(username)) { 
+                   
+                    userFound = true;
+                } else { 
+                    newLines.add(line);
+                } 
+            }
+
+            if (userFound) {
+                Files.write(usersFile.toPath(), newLines);
+                LoggerUtils.log("Admin denied/deleted user: " + username); 
+                return true;
+            } else {
+                return false;
+            } 
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false; 
+        }
+    }
+
+   
+    private static synchronized boolean changeUserStatus(String username, String newStatus) {
+        File usersFile = new File(USERS_FILE);
+        if (!usersFile.exists()) return false; 
+
+        try {
+            List<String> lines = Files.readAllLines(usersFile.toPath());
+            List<String> newLines = new ArrayList<>(); 
+            boolean userFound = false;
+
+            for (String line : lines) {
+                String[] parts = line.split(",");
+                if (parts.length == 4 && parts[0].equalsIgnoreCase(username)) { 
+                  
+                    newLines.add(parts[0] + "," + parts[1] + "," + parts[2] + "," + newStatus);
+                    userFound = true; 
+                } else {
+                    newLines.add(line);
+                } 
+            }
+
+            if (userFound) {
+                Files.write(usersFile.toPath(), newLines);
+                LoggerUtils.log("Admin changed status for user: " + username + " to " + newStatus); 
+                return true;
+            } else { 
+                return false;
+            } 
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false; 
+        }
+    }
+}

@@ -1,0 +1,408 @@
+package criminal; 
+
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JComboBox; 
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTextField;
+
+class UserManagementFrame extends JFrame { 
+
+ 
+    private DefaultListModel<String> pendingListModel;
+    private JList<String> pendingList;
+    
+    private DefaultListModel<String> allUsersListModel;
+    private JList<String> allUsersList;
+  
+
+    public UserManagementFrame(JFrame parent) { 
+        setTitle("User Management");
+        setIconImage(IconUtils.createSystemIcon());
+        setSize(500, 550); 
+        setLocationRelativeTo(parent);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        
+        JTabbedPane tabbedPane = new JTabbedPane(); 
+        tabbedPane.addTab("Add New User", createAddUserPanel());
+        tabbedPane.addTab("Reset User Password", createResetPasswordPanel());
+        tabbedPane.addTab("Approve Users", createApprovalPanel());
+        tabbedPane.addTab("Manage All Users", createAllUsersPanel()); // <-- NEW TAB
+
+        add(tabbedPane);
+        setVisible(true);
+    } 
+
+    
+    private JPanel createAddUserPanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20)); 
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.2; 
+        panel.add(new JLabel("Username (Email):"), gbc);
+        gbc.gridx = 1; gbc.gridy = 0;
+        gbc.weightx = 0.8; 
+        JTextField userField = new JTextField();
+        panel.add(userField, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 1;
+        panel.add(new JLabel("Password:"), gbc);
+        gbc.gridx = 1; gbc.gridy = 1; 
+        JPasswordField passField1 = new JPasswordField();
+        panel.add(passField1, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 2;
+        panel.add(new JLabel("Confirm Password:"), gbc); 
+        gbc.gridx = 1; gbc.gridy = 2;
+        JPasswordField passField2 = new JPasswordField();
+        panel.add(passField2, gbc);
+        
+        
+        gbc.gridx = 0;
+        gbc.gridy = 3; 
+        panel.add(new JLabel("Role:"), gbc);
+        gbc.gridx = 1; gbc.gridy = 3;
+        String[] roles = {"user", "admin"};
+        JComboBox<String> roleComboBox = new JComboBox<>(roles); 
+        panel.add(roleComboBox, gbc);
+
+        gbc.gridx = 1; gbc.gridy = 4; gbc.anchor = GridBagConstraints.EAST; gbc.fill = GridBagConstraints.NONE;
+        JButton addUserBtn = new JButton("Add User"); 
+        panel.add(addUserBtn, gbc);
+        
+       
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            addUserBtn.setBackground(DarkTheme.ACCENT_GREEN);
+            addUserBtn.setForeground(DarkTheme.TEXT_DARK); 
+        } else {
+            addUserBtn.setBackground(LightTheme.ACCENT_GREEN);
+            addUserBtn.setForeground(LightTheme.TEXT_DARK);
+        } 
+
+        addUserBtn.addActionListener(e -> {
+            String username = userField.getText().trim();
+            String pass1 = new String(passField1.getPassword());
+            String pass2 = new String(passField2.getPassword());
+            String role = (String) roleComboBox.getSelectedItem();
+
+            if (username.isEmpty() || pass1.isEmpty() || !username.contains("@")) {
+         
+                JOptionPane.showMessageDialog(this, "Please enter a valid username (email) and password.", "Error", JOptionPane.ERROR_MESSAGE); 
+                return;
+            }
+            if (!pass1.equals(pass2)) {
+                JOptionPane.showMessageDialog(this, "Passwords do not match.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+   
+            } 
+            if (AuthUtils.isUserExists(username)) {
+                JOptionPane.showMessageDialog(this, "This username already exists.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            if (AuthUtils.addUser(username, pass1, role)) {
+           
+                JOptionPane.showMessageDialog(this, "User '" + username + "' added successfully.", "Success", JOptionPane.INFORMATION_MESSAGE); 
+                userField.setText("");
+                passField1.setText("");
+                passField2.setText("");
+                loadAllUsers(); // <-- NEW
+            } else { 
+                JOptionPane.showMessageDialog(this, "Failed to add user.", "Error", JOptionPane.ERROR_MESSAGE);
+            } 
+        });
+
+        return panel;
+    } 
+
+    
+    private JPanel createResetPasswordPanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20)); 
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.2; 
+        panel.add(new JLabel("Username to Reset:"), gbc);
+        gbc.gridx = 1; gbc.gridy = 0;
+        gbc.weightx = 0.8; 
+        JTextField userField = new JTextField();
+        panel.add(userField, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 1;
+        panel.add(new JLabel("New Password:"), gbc);
+        gbc.gridx = 1; gbc.gridy = 1; 
+        JPasswordField passField1 = new JPasswordField();
+        panel.add(passField1, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 2;
+        panel.add(new JLabel("Confirm New Password:"), gbc); 
+        gbc.gridx = 1; gbc.gridy = 2;
+        JPasswordField passField2 = new JPasswordField();
+        panel.add(passField2, gbc);
+        gbc.gridx = 1; gbc.gridy = 3; gbc.anchor = GridBagConstraints.EAST; gbc.fill = GridBagConstraints.NONE; 
+        JButton resetBtn = new JButton("Reset Password");
+        panel.add(resetBtn, gbc);
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) { 
+            resetBtn.setBackground(DarkTheme.ACCENT_TEAL);
+            resetBtn.setForeground(DarkTheme.TEXT_DARK);
+        } else { 
+            resetBtn.setBackground(LightTheme.ACCENT_TEAL);
+            resetBtn.setForeground(LightTheme.TEXT_DARK);
+        } 
+        resetBtn.addActionListener(e -> {
+            String username = userField.getText().trim();
+            String pass1 = new String(passField1.getPassword());
+            String pass2 = new String(passField2.getPassword());
+
+            if (username.isEmpty() || pass1.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Please enter a username and a new password.", "Error", JOptionPane.ERROR_MESSAGE);
+ 
+                return; 
+            }
+            if (!pass1.equals(pass2)) {
+                JOptionPane.showMessageDialog(this, "New passwords do not match.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+        
+            if (!AuthUtils.isUserExists(username)) { 
+                JOptionPane.showMessageDialog(this, "This username does not exist.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            if (AuthUtils.resetPassword(username, pass1)) {
+                JOptionPane.showMessageDialog(this, "Password for '" + username + "' reset successfully.", "Success", JOptionPane.INFORMATION_MESSAGE);
+                userField.setText(""); 
+                passField1.setText("");
+                passField2.setText("");
+            } else {
+                JOptionPane.showMessageDialog(this, "Failed to reset password.", "Error", JOptionPane.ERROR_MESSAGE);
+            } 
+        });
+
+        return panel;
+    } 
+
+   
+    private JPanel createApprovalPanel() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10)); 
+
+        pendingListModel = new DefaultListModel<>();
+        pendingList = new JList<>(pendingListModel);
+        JScrollPane scrollPane = new JScrollPane(pendingList);
+        JButton approveBtn = new JButton("Approve Selected"); 
+        JButton denyBtn = new JButton("Deny Selected");
+        JButton refreshBtn = new JButton("Refresh List");
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT)); 
+        buttonPanel.add(refreshBtn);
+        buttonPanel.add(denyBtn);
+        buttonPanel.add(approveBtn);
+
+        panel.add(new JLabel("Users Awaiting Approval:"), BorderLayout.NORTH);
+        panel.add(scrollPane, BorderLayout.CENTER);
+        panel.add(buttonPanel, BorderLayout.SOUTH);
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) { 
+            pendingList.setBackground(DarkTheme.TEXT_AREA_BG);
+            pendingList.setForeground(DarkTheme.TEXT_LIGHT);
+            pendingList.setSelectionBackground(DarkTheme.ACCENT_TEAL);
+            pendingList.setSelectionForeground(DarkTheme.TEXT_DARK);
+            approveBtn.setBackground(DarkTheme.ACCENT_GREEN); 
+            approveBtn.setForeground(DarkTheme.TEXT_DARK);
+            denyBtn.setBackground(DarkTheme.ACCENT_RED);
+            denyBtn.setForeground(DarkTheme.TEXT_LIGHT);
+            refreshBtn.setBackground(DarkTheme.ACCENT_GRAY);
+            refreshBtn.setForeground(DarkTheme.TEXT_LIGHT);
+        } else {
+            pendingList.setBackground(LightTheme.TEXT_AREA_BG);
+            pendingList.setForeground(LightTheme.TEXT_LIGHT); 
+            pendingList.setSelectionBackground(LightTheme.ACCENT_TEAL);
+            pendingList.setSelectionForeground(LightTheme.TEXT_DARK);
+            approveBtn.setBackground(LightTheme.ACCENT_GREEN);
+            approveBtn.setForeground(LightTheme.TEXT_DARK);
+            denyBtn.setBackground(LightTheme.ACCENT_RED);
+            denyBtn.setForeground(LightTheme.TEXT_LIGHT);
+            refreshBtn.setBackground(LightTheme.ACCENT_GRAY);
+            refreshBtn.setForeground(LightTheme.TEXT_DARK);
+        }
+
+        
+        refreshBtn.addActionListener(e -> loadPendingUsers());
+        approveBtn.addActionListener(e -> { 
+            String selectedUser = pendingList.getSelectedValue();
+            if (selectedUser == null) {
+                JOptionPane.showMessageDialog(this, "Please select a user to approve.", "Warning", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (AuthUtils.approveUser(selectedUser)) {
+ 
+                JOptionPane.showMessageDialog(this, "User '" + selectedUser + "' approved.", "Success", JOptionPane.INFORMATION_MESSAGE); 
+                loadPendingUsers(); 
+                loadAllUsers(); // <-- NEW
+            } else {
+                JOptionPane.showMessageDialog(this, "Failed to approve user.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        denyBtn.addActionListener(e -> { 
+            String selectedUser = pendingList.getSelectedValue();
+            if (selectedUser == null) {
+                JOptionPane.showMessageDialog(this, "Please select a user to deny.", "Warning", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            
+   
+            int confirm = JOptionPane.showConfirmDialog(this, 
+                "Are you sure you want to deny and delete user '" + selectedUser + "'?",
+                "Confirm Denial", 
+                JOptionPane.YES_NO_OPTION, 
+                JOptionPane.WARNING_MESSAGE);
+      
+           
+            if (confirm == JOptionPane.YES_OPTION) { 
+                if (AuthUtils.denyUser(selectedUser)) {
+                    JOptionPane.showMessageDialog(this, "User '" + selectedUser + "' denied and removed.", "Success", JOptionPane.INFORMATION_MESSAGE);
+                    loadPendingUsers(); 
+                    loadAllUsers(); // <-- NEW
+    
+                } else { 
+                    JOptionPane.showMessageDialog(this, "Failed to deny user.", "Error", JOptionPane.ERROR_MESSAGE);
+                } 
+            }
+        });
+        loadPendingUsers(); 
+        
+        return panel;
+    }
+
+   
+    private void loadPendingUsers() {
+        if (pendingListModel == null) return;
+        pendingListModel.clear(); 
+        List<String> users = AuthUtils.listPendingUsers();
+        if (users.isEmpty()) {
+            pendingListModel.addElement("No pending users found.");
+            pendingList.setEnabled(false); 
+        } else {
+            for (String user : users) {
+                pendingListModel.addElement(user);
+            } 
+            pendingList.setEnabled(true);
+        }
+    }
+    
+   
+    private JPanel createAllUsersPanel() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10)); 
+
+
+        allUsersListModel = new DefaultListModel<>();
+        allUsersList = new JList<>(allUsersListModel);
+        JScrollPane scrollPane = new JScrollPane(allUsersList);
+
+        JButton deleteBtn = new JButton("Delete Selected User");
+        JButton refreshBtn = new JButton("Refresh List");
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT)); 
+        buttonPanel.add(refreshBtn);
+        buttonPanel.add(deleteBtn);
+
+        panel.add(new JLabel("All System Users:"), BorderLayout.NORTH);
+        panel.add(scrollPane, BorderLayout.CENTER);
+        panel.add(buttonPanel, BorderLayout.SOUTH);
+
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) { 
+            allUsersList.setBackground(DarkTheme.TEXT_AREA_BG);
+            allUsersList.setForeground(DarkTheme.TEXT_LIGHT);
+            allUsersList.setSelectionBackground(DarkTheme.ACCENT_TEAL);
+            allUsersList.setSelectionForeground(DarkTheme.TEXT_DARK);
+            deleteBtn.setBackground(DarkTheme.ACCENT_RED);
+            deleteBtn.setForeground(DarkTheme.TEXT_LIGHT);
+            refreshBtn.setBackground(DarkTheme.ACCENT_GRAY);
+            refreshBtn.setForeground(DarkTheme.TEXT_LIGHT);
+        } else {
+            allUsersList.setBackground(LightTheme.TEXT_AREA_BG);
+            allUsersList.setForeground(LightTheme.TEXT_LIGHT); 
+            allUsersList.setSelectionBackground(LightTheme.ACCENT_TEAL);
+            allUsersList.setSelectionForeground(LightTheme.TEXT_DARK);
+            deleteBtn.setBackground(DarkTheme.ACCENT_RED);
+            deleteBtn.setForeground(DarkTheme.TEXT_LIGHT);
+            refreshBtn.setBackground(LightTheme.ACCENT_GRAY);
+            refreshBtn.setForeground(LightTheme.TEXT_DARK);
+        }
+
+        
+        refreshBtn.addActionListener(e -> loadAllUsers());
+        
+        deleteBtn.addActionListener(e -> {
+            String selectedEntry = allUsersList.getSelectedValue();
+            if (selectedEntry == null) {
+                JOptionPane.showMessageDialog(this, "Please select a user to delete.", "Warning", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            String usernameToDelete = selectedEntry.split(" ")[0];
+            
+            
+            if (usernameToDelete.equalsIgnoreCase("admin")) {
+                JOptionPane.showMessageDialog(this, "Cannot delete the default 'admin' account.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            if (usernameToDelete.equalsIgnoreCase(SessionManager.getCurrentUsername())) {
+                JOptionPane.showMessageDialog(this, "You cannot delete your own account.", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+
+            int confirm = JOptionPane.showConfirmDialog(this, 
+                "Are you sure you want to permanently delete user '" + usernameToDelete + "'?",
+                "Confirm Deletion", 
+                JOptionPane.YES_NO_OPTION, 
+                JOptionPane.WARNING_MESSAGE);
+            
+            if (confirm == JOptionPane.YES_OPTION) { 
+                if (AuthUtils.denyUser(usernameToDelete)) {
+                    JOptionPane.showMessageDialog(this, "User '" + usernameToDelete + "' deleted.", "Success", JOptionPane.INFORMATION_MESSAGE);
+                    loadAllUsers();     
+                    loadPendingUsers(); 
+                } else {
+                    JOptionPane.showMessageDialog(this, "Failed to delete user.", "Error", JOptionPane.ERROR_MESSAGE); 
+                }
+            }
+        });
+
+        loadAllUsers();
+        
+        return panel;
+    }
+
+    private void loadAllUsers() {
+        if (allUsersListModel == null) return; 
+        
+        allUsersListModel.clear(); 
+        List<String> users = AuthUtils.getAllUserDetails(); // NEW
+        if (users.isEmpty()) {
+            allUsersListModel.addElement("No users found.");
+            allUsersList.setEnabled(false); 
+        } else {
+            for (String user : users) {
+                allUsersListModel.addElement(user); 
+            }
+            allUsersList.setEnabled(true);
+        }
+    }
+}

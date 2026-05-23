@@ -1,0 +1,252 @@
+package criminal;
+
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.RenderingHints; // <-- THIS IS THE FIX
+import java.awt.geom.AffineTransform;
+import java.io.File;
+import java.util.Random;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+
+class LoginFrame extends JFrame {
+    private JTextField userField;
+    private JPasswordField passField;
+    private JTextField captchaField;
+    private String captchaText;
+    private JComboBox<String> roleComboBox; 
+    
+    private CaptchaPanel captchaPanel;
+
+    public LoginFrame() {
+        setTitle("System Login - Criminal Face Detection");
+        setIconImage(IconUtils.createSystemIcon());
+        setSize(450, 450); 
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        
+        JPanel mainPanel = new JPanel(new BorderLayout(10, 10));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        
+        JLabel titleLabel = new JLabel("System Login", SwingConstants.CENTER); 
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 24));
+        mainPanel.add(titleLabel, BorderLayout.NORTH);
+        
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        formPanel.setOpaque(false);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0.1; 
+        JLabel userLabel = new JLabel("Username (Email):");
+        formPanel.add(userLabel, gbc);
+        
+        gbc.gridx = 1; gbc.gridy = 0; gbc.weightx = 0.9; 
+        userField = new JTextField();
+        formPanel.add(userField, gbc);
+        
+        gbc.gridx = 0; gbc.gridy = 1;
+        JLabel passLabel = new JLabel("Password:");
+        formPanel.add(passLabel, gbc);
+        
+        gbc.gridx = 1; gbc.gridy = 1;
+        passField = new JPasswordField();
+        formPanel.add(passField, gbc);
+
+        gbc.gridx = 0; gbc.gridy = 2;
+        JLabel roleLabel = new JLabel("Login as:");
+        formPanel.add(roleLabel, gbc);
+
+        gbc.gridx = 1; gbc.gridy = 2;
+        String[] roles = {"user", "admin"};
+        roleComboBox = new JComboBox<>(roles);
+        formPanel.add(roleComboBox, gbc);
+        
+        gbc.gridx = 0; gbc.gridy = 3;
+        JLabel captchaLabel = new JLabel("CAPTCHA:");
+        formPanel.add(captchaLabel, gbc);
+        
+        captchaText = generateCaptcha();
+        captchaPanel = new CaptchaPanel(); 
+        captchaPanel.setPreferredSize(new Dimension(150, 50)); 
+        
+        gbc.gridx = 1; gbc.gridy = 3; gbc.fill = GridBagConstraints.NONE; 
+        gbc.anchor = GridBagConstraints.WEST; 
+        formPanel.add(captchaPanel, gbc);
+        
+        gbc.gridx = 0; gbc.gridy = 4; gbc.fill = GridBagConstraints.HORIZONTAL; 
+        JLabel enterCaptchaLabel = new JLabel("Enter CAPTCHA:");
+        formPanel.add(enterCaptchaLabel, gbc);
+        
+        gbc.gridx = 1; gbc.gridy = 4;
+        captchaField = new JTextField();
+        formPanel.add(captchaField, gbc);
+        
+        mainPanel.add(formPanel, BorderLayout.CENTER);
+        
+        JPanel buttonPanel = new JPanel(new BorderLayout()); 
+        buttonPanel.setOpaque(false);
+        
+        JButton loginBtn = new JButton("Login");
+        JButton resetBtn = new JButton("Reset");
+        JButton signUpBtn = new JButton("Sign Up"); 
+        
+        JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        rightPanel.setOpaque(false);
+        rightPanel.add(resetBtn);
+        rightPanel.add(loginBtn);
+
+        JPanel leftPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        leftPanel.setOpaque(false);
+        leftPanel.add(signUpBtn);
+
+        buttonPanel.add(leftPanel, BorderLayout.WEST);
+        buttonPanel.add(rightPanel, BorderLayout.EAST);
+       
+        if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+            loginBtn.setBackground(DarkTheme.ACCENT_TEAL);
+            loginBtn.setForeground(DarkTheme.TEXT_DARK);
+            resetBtn.setBackground(DarkTheme.ACCENT_GRAY);
+            resetBtn.setForeground(DarkTheme.TEXT_LIGHT);
+            signUpBtn.setBackground(DarkTheme.ACCENT_GRAY); // Style for new button
+            signUpBtn.setForeground(DarkTheme.TEXT_LIGHT);
+        } else {
+            loginBtn.setBackground(LightTheme.ACCENT_TEAL);
+            loginBtn.setForeground(LightTheme.TEXT_DARK);
+            resetBtn.setBackground(LightTheme.ACCENT_GRAY);
+            resetBtn.setForeground(LightTheme.TEXT_DARK); 
+            signUpBtn.setBackground(LightTheme.ACCENT_GRAY); // Style for new button
+            signUpBtn.setForeground(LightTheme.TEXT_DARK);
+        }
+        
+        mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+
+        add(mainPanel);
+
+        getRootPane().setDefaultButton(loginBtn);
+        
+        loginBtn.addActionListener(e -> verifyLogin());
+        signUpBtn.addActionListener(e -> new SignUpFrame(this)); // <-- NEW ACTION
+        
+        resetBtn.addActionListener(e -> {
+            userField.setText("");
+            passField.setText("");
+            captchaField.setText("");
+            captchaText = generateCaptcha();
+            captchaPanel.repaint(); 
+        });
+
+        setVisible(true);
+    }
+
+    private String generateCaptcha() {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        StringBuilder captcha = new StringBuilder();
+        Random rand = new Random();
+        for (int i = 0; i < 5; i++) captcha.append(chars.charAt(rand.nextInt(chars.length())));
+        return captcha.toString();
+    }
+
+    private void verifyLogin() {
+        String username = userField.getText().trim();
+        String password = new String(passField.getPassword()).trim();
+        String enteredCaptcha = captchaField.getText().trim();
+        String selectedRole = (String) roleComboBox.getSelectedItem(); 
+
+        if (!enteredCaptcha.equals(captchaText)) {
+            JOptionPane.showMessageDialog(this, "Invalid CAPTCHA! (Case-sensitive)");
+            return;
+        }
+
+        boolean isAuthenticated = false;
+        File usersFile = new File("db/users.txt");
+
+        try {
+            if (!usersFile.exists()) {
+              
+                if (username.equals("admin") && password.equals("admin123") && selectedRole.equals("admin")) {
+                    AuthUtils.bootstrapDefaultAdmin(); 
+                    isAuthenticated = true;
+                }
+            } else {
+                isAuthenticated = AuthUtils.verifyUser(username, password, selectedRole);
+            }
+
+            if (isAuthenticated) {
+                SessionManager.startSession(username, selectedRole);
+                new LoginSuccessDialog(this, username, selectedRole);
+                dispose();
+                new DashboardFrame(); 
+                
+            } else {
+                JOptionPane.showMessageDialog(this, "Invalid credentials or account not yet approved.");
+                captchaText = generateCaptcha();
+                captchaPanel.repaint();
+            }
+            
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Login Error: " + ex.getMessage());
+            ex.printStackTrace();
+        }
+    }
+    
+    private class CaptchaPanel extends JPanel {
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            Graphics2D g2 = (Graphics2D) g;
+            
+            Color panelBg;
+            if (SessionManager.getCurrentTheme() == SessionManager.Theme.DARK) {
+                panelBg = DarkTheme.BACKGROUND_PANEL;
+            } else {
+                panelBg = LightTheme.BACKGROUND_PANEL;
+            }
+            g2.setColor(panelBg);
+            g2.fillRect(0, 0, getWidth(), getHeight());
+            
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            
+            Random rand = new Random();
+            int x = 10;
+            int y = getHeight() / 2 + 10; 
+
+            for (char ch : captchaText.toCharArray()) {
+                g2.setColor(new Color(100 + rand.nextInt(155), 100 + rand.nextInt(155), 100 + rand.nextInt(155)));
+                int fontSize = rand.nextInt(10) + 24; 
+                g2.setFont(new Font("Arial", Font.BOLD, fontSize));
+                AffineTransform orig = g2.getTransform();
+                double angle = (rand.nextDouble() - 0.5) * 0.6; 
+                g2.rotate(angle, x, y);
+                g2.drawString(String.valueOf(ch), x, y);
+                g2.setTransform(orig);
+                x += 25 + rand.nextInt(5); 
+            }
+            
+            g2.setStroke(new BasicStroke(2));
+            for (int i = 0; i < 3; i++) {
+                g2.setColor(new Color(50 + rand.nextInt(150), 50 + rand.nextInt(150), 50 + rand.nextInt(150)));
+                g2.drawLine(rand.nextInt(20), rand.nextInt(getHeight()), 
+                            getWidth() - rand.nextInt(20), rand.nextInt(getHeight()));
+            }
+        }
+    }
+}
